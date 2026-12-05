@@ -206,23 +206,36 @@ describe("PeerConnection fallback retirement", () => {
 
     describe("deleteAddress keep-alive guard", () => {
         /**
-         * Mirror of the guard in `deleteAddress`: keep the operational address alive as fallback when it is the last
-         * attempt, unless the caller forces deletion (retirement, where a discovered alternative already exists).
+         * Mirror of the guard in `deleteAddress`: keep the operational address, or an address being attempted, alive as
+         * fallback when it is the last attempt, unless the caller forces deletion (retirement, where a discovered
+         * alternative already exists).
          */
-        function keepsAlive(force: boolean, isOperational: boolean, remainingNonOperational: number) {
-            return !force && isOperational && remainingNonOperational === 0;
+        function keepsAlive(force: boolean, isOperational: boolean, attempting: boolean, remainingOthers: number) {
+            return !force && (isOperational || attempting) && remainingOthers === 0;
         }
 
         it("keeps the operational address alive when it is the last attempt (unforced)", () => {
-            expect(keepsAlive(false, true, 0)).equals(true);
+            expect(keepsAlive(false, true, false, 0)).equals(true);
         });
 
         it("deletes when a non-operational attempt still remains", () => {
-            expect(keepsAlive(false, true, 1)).equals(false);
+            expect(keepsAlive(false, true, false, 1)).equals(false);
+        });
+
+        it("keeps an expired discovered address alive when its attempt is the last one", () => {
+            expect(keepsAlive(false, false, true, 0)).equals(true);
+        });
+
+        it("deletes an expired discovered address when another attempt remains", () => {
+            expect(keepsAlive(false, false, true, 1)).equals(false);
+        });
+
+        it("deletes an expired discovered address that was never attempted", () => {
+            expect(keepsAlive(false, false, false, 0)).equals(false);
         });
 
         it("force bypasses the keep-alive so a superseded fallback is actually dropped", () => {
-            expect(keepsAlive(true, true, 0)).equals(false);
+            expect(keepsAlive(true, true, false, 0)).equals(false);
         });
     });
 

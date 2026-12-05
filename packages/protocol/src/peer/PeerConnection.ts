@@ -429,11 +429,14 @@ export async function PeerConnection(
         const operationalAddress = peer.descriptor.operationalAddress;
         const isOperational = operationalAddress !== undefined && ServerAddress.isEqual(operationalAddress, address);
 
-        // Keep the operational address alive as fallback when it is the last thread to the peer (e.g. mDNS expired
-        // every discovered address).  Skipped when forced: retirement deletes a fallback discovery has superseded, so
-        // a discovered alternative already exists and re-arming it would strand us on a dead address.
-        const remainingNonOperational = attempts.size - variants.filter(v => attempts.has(v)).length;
-        if (!force && isOperational && remainingNonOperational === 0) {
+        // Keep the operational address, or an address we are already attempting, alive as fallback when it is the last
+        // thread to the peer (e.g. mDNS expired every discovered address).  An address that expires mid-attempt is a
+        // better guess than a stale operational address, and aborting it discards the handshake in progress.
+        // Skipped when forced: retirement deletes a fallback discovery has superseded, so a discovered alternative
+        // already exists and re-arming it would strand us on a dead address.
+        const attempting = variants.filter(v => attempts.has(v)).length;
+        const remainingOthers = attempts.size - attempting;
+        if (!force && (isOperational || attempting > 0) && remainingOthers === 0) {
             attemptingFallback = variants[0];
             return;
         }
