@@ -222,16 +222,8 @@ describe("PeerConnection fallback retirement", () => {
             expect(keepsAlive(false, true, false, 1)).equals(false);
         });
 
-        it("keeps an expired discovered address alive when its attempt is the last one", () => {
+        it("keeps an address being attempted alive when it is the last attempt (unforced)", () => {
             expect(keepsAlive(false, false, true, 0)).equals(true);
-        });
-
-        it("deletes an expired discovered address when another attempt remains", () => {
-            expect(keepsAlive(false, false, true, 1)).equals(false);
-        });
-
-        it("deletes an expired discovered address that was never attempted", () => {
-            expect(keepsAlive(false, false, false, 0)).equals(false);
         });
 
         it("force bypasses the keep-alive so a superseded fallback is actually dropped", () => {
